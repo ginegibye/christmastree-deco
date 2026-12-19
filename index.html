@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎄 夢幻聖誕樹裝飾大挑戰</title>
+<style>
+  :root {
+    --bg-day-top: #a1c4fd;
+    --bg-day-bottom: #e0f2fe;
+    --bg-night-top: #090d16;
+    --bg-night-bottom: #1e293b;
+    --panel-bg: rgba(255, 255, 255, 0.92);
+    --primary: #e11d48;
+    --accent: #f59e0b;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--bg-day-top), var(--bg-day-bottom));
+    transition: background 0.8s ease;
+  }
+
+  body.night-mode {
+    background: linear-gradient(180deg, var(--bg-night-top), var(--bg-night-bottom));
+  }
+
+  /* 頂部控制列 */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px;
+    background: var(--panel-bg);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    z-index: 20;
+    gap: 6px;
+  }
+
+  .title-area {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .title-area h1 {
+    font-size: 1.15rem;
+    margin: 0;
+    color: #be123c;
+    white-space: nowrap;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  button.btn {
+    border: none;
+    border-radius: 20px;
+    padding: 7px 12px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: #f1f5f9;
+    color: #334155;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: transform 0.1s, background 0.2s;
+  }
+
+  button.btn:active {
+    transform: scale(0.94);
+  }
+
+  button.btn.active {
+    background: #fef08a;
+    color: #854d0e;
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.7);
+  }
+
+  button.btn-save {
+    background: #16a34a;
+    color: white;
+  }
+
+  button.btn-clear {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+
+  /* 遊戲主舞台 */
+  #stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  /* 飄雪畫布 */
+  #snow-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 15;
+  }
+
+  /* 祝福文字輸入框 */
+  #greeting-box {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    text-align: center;
+  }
+
+  #greeting-input {
+    background: rgba(255,255,255,0.75);
+    border: 2px dashed #f43f5e;
+    border-radius: 16px;
+    padding: 4px 14px;
+    font-size: 1.05rem;
+    font-weight: bold;
+    color: #be123c;
+    text-align: center;
+    outline: none;
+    width: 240px;
+    transition: all 0.3s;
+  }
+
+  body.night-mode #greeting-input {
+    background: rgba(15, 23, 42, 0.75);
+    color: #fde047;
+    border-color: #fde047;
+  }
+
+  /* 選取飾品時的浮動工具列 */
+  #item-toolbar {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.95);
+    padding: 6px 14px;
+    border-radius: 25px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    display: none;
+    gap: 10px;
+    z-index: 25;
+    align-items: center;
+  }
+
+  #item-toolbar.show {
+    display: flex;
+  }
+
+  #item-toolbar button {
+    border: none;
+    background: #e2e8f0;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  #item-toolbar button.del {
+    background: #fecaca;
+    color: #dc2626;
+  }
+
+  /* 聖誕樹容器 */
+  #tree-wrapper {
+    position: relative;
+    width: min(88vw, 420px);
+    height: min(64vh, 520px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  #tree-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,0.22));
+  }
+
+  /* 閃爍燈泡動畫 */
+  .fairy-light {
+    opacity: 0.15;
+    transition: opacity 0.4s;
+  }
+
+  body.night-mode .fairy-light {
+    opacity: 1;
+    animation: twinkle 1.4s infinite alternate;
+  }
+
+  body.night-mode .fairy-light:nth-child(odd) {
+    animation-delay: 0.5s;
+  }
+
+  body.night-mode .fairy-light:nth-child(3n) {
+    animation-delay: 1s;
+  }
+
+  @keyframes twinkle {
+    0% { transform: scale(0.85); filter: brightness(0.8); }
+    100% { transform: scale(1.25); filter: brightness(1.5) drop-shadow(0 0 8px currentColor); }
+  }
+
+  /* 放在樹上的飾品 */
+  .placed-ornament {
+    position: absolute;
+    width: 48px;
+    height: 48px;
+    margin-left: -24px;
+    margin-top: -24px;
+    cursor: grab;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+    touch-action: none;
+    transition: filter 0.15s;
+  }
+
+  .placed-ornament.selected {
+    outline: 2.5px dashed #f59e0b;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25);
+    z-index: 14;
+  }
+
+  .placed-ornament svg, .placed-ornament span {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 38px;
+    line-height: 1;
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,0.28));
+  }
+
+  /* 底部飾品選擇盤 */
+  footer {
+    background: var(--panel-bg);
+    padding: 8px 10px 12px;
+    box-shadow: 0 -3px 12px rgba(0,0,0,0.12);
+    z-index: 20;
+  }
+
+  .hint-text {
+    text-align: center;
+    font-size: 0.8rem;
+    color: #475569;
+    margin-bottom: 6px;
+  }
+
+  #palette {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 4px 6px;
+    scrollbar-width: thin;
+  }
+
+  .palette-item {
+    flex: 0 0 56px;
+    height: 56px;
+    background: #ffffff;
+    border: 2.5px solid #cbd5e1;
+    border-radius: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+    transition: transform 0.15s, border-color 0.15s;
+  }
+
+  .palette-item.active-tool {
+    border-color: #e11d48;
+    background: #fff1f2;
+    transform: translateY(-4px) scale(1.06);
+  }
+
+  .palette-item svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  .palette-item span {
+    font-size: 34px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <h1>🎄 聖誕樹設計師</h1>
+  </div>
+  <div class="controls">
+    <button class="btn" id="btn-lights" onclick="toggleLights()">💡 點亮燈泡</button>
+    <button class="btn active" id="btn-snow" onclick="toggleSnow()">❄️ 下雪</button>
+    <button class="btn active" id="btn-sound" onclick="toggleSound()">🔔 音效開</button>
+    <button class="btn" id="btn-music" onclick="toggleMusic()">🎵 聖誕歌</button>
+    <button class="btn btn-clear" onclick="clearTree()">🗑️ 重來</button>
+    <button class="btn btn-save" onclick="downloadImage()">📸 下載圖片</button>
+  </div>
+</header>
+
+<main id="stage" onclick="handleStageClick(event)">
+  <canvas id="snow-canvas"></canvas>
+
+  <div id="greeting-box">
+    <input type="text" id="greeting-input" value="Merry Christmas! 聖誕快樂" maxlength="24" aria-label="聖誕祝福語">
+  </div>
+
+  <div id="tree-wrapper">
+    <!-- 精緻 SVG 聖誕樹 -->
+    <svg id="tree-svg" viewBox="0 0 360 440" xmlns="http://w3.org">
+      <defs>
+        <linearGradient id="trunkGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#5c3a21"/>
+          <stop offset="50%" stop-color="#855834"/>
+          <stop offset="100%" stop-color="#4a2e19"/>
+        </linearGradient>
+        <linearGradient id="treeGrad1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#22c55e"/>
+          <stop offset="100%" stop-color="#15803d"/>
+        </linearGradient>
+        <linearGradient id="treeGrad2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#16a34a"/>
+          <stop offset="100%" stop-color="#166534"/>
+        </linearGradient>
+        <linearGradient id="treeGrad3" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#15803d"/>
+          <stop offset="100%" stop-color="#14532d"/>
+        </linearGradient>
+      </defs>
+
+      <!-- 地面雪堆 -->
+      <ellipse cx="180" cy="418" rx="145" ry="18" fill="#f8fafc" opacity="0.9"/>
+
+      <!-- 樹幹 -->
+      <rect x="156" y="365" width="48" height="52" rx="6" fill="url(#trunkGrad)"/>
+
+      <!-- 聖誕樹三層樹葉 -->
+      <path d="M180 185 L45 375 Q180 395 315 375 Z" fill="url(#treeGrad3)" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M180 115 L70 285 Q180 305 290 285 Z" fill="url(#treeGrad2)" stroke="#166534" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M180 42 L98 195 Q180 212 262 195 Z" fill="url(#treeGrad1)" stroke="#15803d" stroke-width="3" stroke-linejoin="round"/>
+
+      <!-- 裝飾彩帶線條 -->
+      <path d="M128 145 Q180 172 232 145" fill="none" stroke="#fde047" stroke-width="3.5" stroke-dasharray="6,6" opacity="0.85"/>
+      <path d="M98 235 Q180 272 262 235" fill="none" stroke="#fda4af" stroke-width="4" stroke-dasharray="7,6" opacity="0.85"/>
+      <path d="M72 325 Q180 368 288 325" fill="none" stroke="#fde047" stroke-width="4.5" stroke-dasharray="8,7" opacity="0.85"/>
+
+      <!-- 閃爍小燈泡群組 -->
+      <g id="fairy-lights">
+        <circle class="fairy-light" cx="150" cy="110" r="6" fill="#fde047" color="#fde047"/>
+        <circle class="fairy-light" cx="208" cy="118" r="6" fill="#f43f5e" color="#f43f5e"/>
+        <circle class="fairy-light" cx="132" cy="165" r="6.5" fill="#38bdf8" color="#38bdf8"/>
+        <circle class="fairy-light" cx="182" cy="175" r="6.5" fill="#fde047" color="#fde047"/>
+        <circle class="fairy-light" cx="230" cy="168" r="6.5" fill="#a855f7" color="#a855f7"/>
+        <circle class="fairy-light" cx="115" cy="225" r="7" fill="#f43f5e" color="#f43f5e"/>
+        <circle class="fairy-light" cx="165" cy="245" r="7" fill="#4ade80" color="#4ade80"/>
