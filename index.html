@@ -3,373 +3,806 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>🎄 夢幻聖誕樹裝飾大挑戰</title>
+<title>🎄 3D 夢幻聖誕樹工作坊</title>
 <style>
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
   body {
     margin: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
     font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
-    background: linear-gradient(180deg, #93c5fd, #e0f2fe);
-    transition: background 0.6s ease;
+    background: #0f172a; color: #1e293b;
   }
-  body.night { background: linear-gradient(180deg, #090d16, #1e293b); }
   header {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-    padding: 8px 12px; background: rgba(255,255,255,0.92); gap: 6px; z-index: 20;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    padding: 6px 10px; background: rgba(255,255,255,0.94); gap: 5px; z-index: 20;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.18);
   }
-  h1 { font-size: 1.1rem; margin: 0; color: #be123c; }
-  .btns { display: flex; flex-wrap: wrap; gap: 5px; }
-  button.btn {
-    border: none; border-radius: 18px; padding: 6px 11px; font-size: 0.88rem; font-weight: bold;
-    cursor: pointer; background: #f1f5f9; color: #334155; box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  .brand { display: flex; align-items: center; gap: 6px; }
+  h1 { font-size: 1.05rem; margin: 0; color: #be123c; white-space: nowrap; }
+  .toolbar-top { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  button.btn, select.sel {
+    border: none; border-radius: 16px; padding: 5px 10px; font-size: 0.82rem; font-weight: bold;
+    cursor: pointer; background: #f1f5f9; color: #334155; box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    transition: transform 0.1s, background 0.2s;
   }
-  button.btn:active { transform: scale(0.95); }
+  button.btn:active { transform: scale(0.94); }
   button.btn.active { background: #fef08a; color: #854d0e; box-shadow: 0 0 8px #facc15; }
-  button.save { background: #16a34a; color: #fff; }
-  button.clear { background: #fee2e2; color: #b91c1c; }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.btn-magic { background: #e0e7ff; color: #3730a3; }
+  button.btn-clear { background: #fee2e2; color: #b91c1c; }
+  button.btn-save { background: #16a34a; color: #fff; }
 
-  #stage { position: relative; flex: 1; display: flex; justify-content: center; align-items: center; overflow: hidden; }
-  #snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
-  #greeting {
-    position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 12;
-    background: rgba(255,255,255,0.8); border: 2px dashed #f43f5e; border-radius: 14px;
-    padding: 4px 12px; font-size: 1rem; font-weight: bold; color: #be123c; text-align: center;
-    outline: none; width: 230px;
+  #viewport { position: relative; flex: 1; width: 100%; overflow: hidden; touch-action: none; }
+  canvas#gl { display: block; width: 100%; height: 100%; }
+
+  #card-inputs {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; z-index: 15; flex-wrap: wrap; justify-content: center; width: 92%;
+    pointer-events: none;
   }
-  body.night #greeting { background: rgba(15,23,42,0.8); color: #fde047; border-color: #fde047; }
-
-  #tree-box { position: relative; width: min(86vw, 390px); height: min(62vh, 490px); }
-  #tree-svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 14px rgba(0,0,0,0.2)); }
-
-  .bulb { opacity: 0.18; transition: opacity 0.4s; transform-box: fill-box; transform-origin: center; }
-  body.night .bulb { opacity: 1; animation: glow 1.2s infinite alternate; }
-  body.night .bulb:nth-child(odd) { animation-delay: 0.6s; }
-  @keyframes glow {
-    from { transform: scale(0.85); filter: brightness(0.9); }
-    to { transform: scale(1.25); filter: brightness(1.5) drop-shadow(0 0 6px currentColor); }
+  #card-inputs input {
+    pointer-events: auto; background: rgba(255,255,255,0.85); border: 2px dashed #f43f5e;
+    border-radius: 14px; padding: 4px 10px; font-size: 0.9rem; font-weight: bold;
+    color: #be123c; text-align: center; outline: none;
   }
+  #msg-input { width: 210px; }
+  #sign-input { width: 120px; }
 
-  .ornament {
-    position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px;
-    cursor: grab; display: flex; justify-content: center; align-items: center;
-    z-index: 10; touch-action: none;
-  }
-  .ornament.selected { outline: 2.5px dashed #f59e0b; border-radius: 50%; background: rgba(255,255,255,0.25); z-index: 14; }
-  .ornament svg, .ornament span {
-    width: 100%; height: 100%; pointer-events: none; display: flex;
-    justify-content: center; align-items: center; font-size: 36px; line-height: 1;
-    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
-  }
-
-  #toolbar {
+  #edit-bar {
     position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
-    background: rgba(255,255,255,0.95); padding: 5px 12px; border-radius: 22px;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.2); display: none; gap: 8px; z-index: 25;
+    background: rgba(255,255,255,0.96); padding: 6px 12px; border-radius: 24px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.28); display: none; gap: 6px; z-index: 25;
+    align-items: center; flex-wrap: wrap; justify-content: center; max-width: 95vw;
   }
-  #toolbar.show { display: flex; }
-  #toolbar button { border: none; background: #e2e8f0; border-radius: 50%; width: 34px; height: 34px; font-size: 1rem; cursor: pointer; }
-  #toolbar button.del { background: #fecaca; color: #dc2626; }
+  #edit-bar.show { display: flex; }
+  #edit-bar span.tag { font-size: 0.8rem; font-weight: bold; color: #b45309; margin-right: 2px; }
+  #edit-bar button {
+    border: none; background: #e2e8f0; border-radius: 12px; min-width: 32px; height: 32px;
+    padding: 0 7px; font-size: 0.95rem; cursor: pointer; font-weight: bold;
+  }
+  #edit-bar button:active { transform: scale(0.92); }
+  #edit-bar button.del { background: #fecaca; color: #dc2626; }
+  #edit-bar button.done { background: #dcfce7; color: #15803d; }
 
-  footer { background: rgba(255,255,255,0.94); padding: 6px 10px 10px; z-index: 20; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); }
-  .hint { text-align: center; font-size: 0.78rem; color: #475569; margin-bottom: 5px; }
-  #palette { display: flex; gap: 8px; overflow-x: auto; padding: 3px; }
+  footer {
+    background: rgba(255,255,255,0.96); padding: 6px 10px 10px; z-index: 20;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.15);
+  }
+  .hint { text-align: center; font-size: 0.76rem; color: #475569; margin-bottom: 5px; }
+  #palette { display: flex; gap: 8px; overflow-x: auto; padding: 3px 2px; }
   .p-item {
-    flex: 0 0 52px; height: 52px; background: #fff; border: 2.5px solid #cbd5e1;
-    border-radius: 12px; display: flex; justify-content: center; align-items: center; cursor: pointer;
+    flex: 0 0 50px; height: 50px; background: #fff; border: 2.5px solid #cbd5e1;
+    border-radius: 12px; display: flex; flex-direction: column; justify-content: center;
+    align-items: center; cursor: pointer; position: relative;
   }
   .p-item.active { border-color: #e11d48; background: #fff1f2; transform: translateY(-3px); }
-  .p-item svg { width: 36px; height: 36px; }
-  .p-item span { font-size: 32px; }
+  .p-item svg { width: 34px; height: 34px; }
+  .p-item span.em { font-size: 30px; line-height: 1; }
+  .p-item small { font-size: 9px; color: #e11d48; font-weight: bold; position: absolute; bottom: 1px; }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>🎄 聖誕樹設計師</h1>
-  <div class="btns">
-    <button class="btn" id="b-light" onclick="toggleLight()">💡 點亮燈泡</button>
-    <button class="btn active" id="b-snow" onclick="toggleSnow()">❄️ 下雪</button>
-    <button class="btn active" id="b-sound" onclick="toggleSound()">🔔 音效開</button>
-    <button class="btn" id="b-music" onclick="toggleMusic()">🎵 聖誕歌</button>
-    <button class="btn clear" onclick="clearAll()">🗑️ 重來</button>
-    <button class="btn save" onclick="saveImg()">📸 下載圖片</button>
+  <div class="brand"><h1>🎄 3D 聖誕樹工作坊</h1></div>
+  <div class="toolbar-top">
+    <button class="btn active" id="btn-rot" onclick="toggleAutoRot()">🔄 自動轉</button>
+    <button class="btn" onclick="resetCamera()">🎯 視角歸位</button>
+    <button class="btn active" id="btn-bulb" onclick="toggleBulbs()">💡 燈串</button>
+    <select class="sel" id="sel-scene" onchange="changeScene(this.value)" title="背景特效">
+      <option value="snow">❄️ 藍天飄雪</option>
+      <option value="aurora">🌌 極光星空</option>
+      <option value="gold">✨ 金色星塵</option>
+      <option value="warm">🔥 暖光壁爐</option>
+    </select>
+    <select class="sel" id="sel-music" onchange="changeMusic(this.value)" title="聖誕音樂">
+      <option value="off">🔇 音樂關</option>
+      <option value="jingle">🎵 鈴兒響叮噹</option>
+      <option value="wish">🎶 祝你聖誕快樂</option>
+      <option value="silent">🎼 平安夜</option>
+    </select>
+    <button class="btn active" id="btn-sfx" onclick="toggleSfx()">🔔 音效</button>
+    <button class="btn" id="btn-undo" onclick="undo()" disabled>↩️ 上一步</button>
+    <button class="btn btn-magic" onclick="randomDecorate()">🎲 隨機裝飾</button>
+    <button class="btn btn-clear" onclick="clearDecorations()">🗑️ 清空</button>
+    <button class="btn btn-save" onclick="exportCard()">📸 下載賀卡</button>
   </div>
 </header>
 
-<main id="stage" onclick="stageClick(event)">
-  <canvas id="snow"></canvas>
-  <input id="greeting" type="text" value="Merry Christmas! 聖誕快樂" maxlength="24" onclick="event.stopPropagation()">
-
-  <div id="tree-box">
-    <svg id="tree-svg" viewBox="0 0 360 440" xmlns="http://www.w3.org/2000/svg">
-      <ellipse cx="180" cy="418" rx="140" ry="16" fill="#f8fafc" opacity="0.9"/>
-      <rect x="156" y="365" width="48" height="52" rx="6" fill="#78350f"/>
-      <path d="M180 185 L45 375 Q180 395 315 375 Z" fill="#15803d" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M180 115 L70 285 Q180 305 290 285 Z" fill="#16a34a" stroke="#166534" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M180 42 L98 195 Q180 212 262 195 Z" fill="#22c55e" stroke="#15803d" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M128 145 Q180 172 232 145" fill="none" stroke="#fde047" stroke-width="3.5" stroke-dasharray="6,6"/>
-      <path d="M98 235 Q180 272 262 235" fill="none" stroke="#fda4af" stroke-width="4" stroke-dasharray="7,6"/>
-      <path d="M72 325 Q180 368 288 325" fill="none" stroke="#fde047" stroke-width="4.5" stroke-dasharray="8,7"/>
-      <g id="bulbs">
-        <circle class="bulb" cx="150" cy="112" r="6" fill="#fde047" color="#fde047"/>
-        <circle class="bulb" cx="208" cy="118" r="6" fill="#f43f5e" color="#f43f5e"/>
-        <circle class="bulb" cx="132" cy="166" r="6.5" fill="#38bdf8" color="#38bdf8"/>
-        <circle class="bulb" cx="182" cy="176" r="6.5" fill="#fde047" color="#fde047"/>
-        <circle class="bulb" cx="230" cy="168" r="6.5" fill="#a855f7" color="#a855f7"/>
-        <circle class="bulb" cx="115" cy="226" r="7" fill="#f43f5e" color="#f43f5e"/>
-        <circle class="bulb" cx="165" cy="246" r="7" fill="#4ade80" color="#4ade80"/>
-        <circle class="bulb" cx="215" cy="242" r="7" fill="#fde047" color="#fde047"/>
-        <circle class="bulb" cx="252" cy="222" r="7" fill="#38bdf8" color="#38bdf8"/>
-        <circle class="bulb" cx="92" cy="310" r="7.5" fill="#fde047" color="#fde047"/>
-        <circle class="bulb" cx="145" cy="334" r="7.5" fill="#f43f5e" color="#f43f5e"/>
-        <circle class="bulb" cx="202" cy="336" r="7.5" fill="#38bdf8" color="#38bdf8"/>
-        <circle class="bulb" cx="262" cy="312" r="7.5" fill="#a855f7" color="#a855f7"/>
-      </g>
-    </svg>
+<main id="viewport">
+  <div id="card-inputs">
+    <input id="msg-input" type="text" value="Merry Christmas! 聖誕快樂" maxlength="26" placeholder="輸入祝福語">
+    <input id="sign-input" type="text" value="小小設計師 敬賀" maxlength="16" placeholder="署名">
   </div>
 
-  <div id="toolbar" onclick="event.stopPropagation()">
-    <button onclick="scaleItem(1.18)" title="放大">➕</button>
-    <button onclick="scaleItem(0.85)" title="縮小">➖</button>
-    <button class="del" onclick="delItem()" title="刪除">✖</button>
+  <div id="edit-bar">
+    <span class="tag">調整飾品：</span>
+    <button onclick="modSelected('scale', 1.18)" title="放大">➕</button>
+    <button onclick="modSelected('scale', 0.85)" title="縮小">➖</button>
+    <button onclick="modSelected('rot', 0.35)" title="向左旋轉">↺</button>
+    <button onclick="modSelected('rot', -0.35)" title="向右旋轉">↻</button>
+    <button onclick="modSelected('up', 0.14)" title="上移">⬆️</button>
+    <button onclick="modSelected('up', -0.14)" title="下移">⬇️</button>
+    <button onclick="modSelected('around', -0.18)" title="左移">⬅️</button>
+    <button onclick="modSelected('around', 0.18)" title="右移">➡️</button>
+    <button class="del" onclick="deleteSelected()" title="刪除">🗑️</button>
+    <button class="done" onclick="selectMesh(null)" title="完成">✔️</button>
   </div>
 </main>
 
 <footer>
-  <div class="hint">👉 點選下方飾品再點聖誕樹掛上去，也可以直接拖曳移動位置或調整大小！</div>
+  <div class="hint">👉 拖曳背景可 360° 旋轉視角｜點樹身掛上飾品｜點已掛飾品可調整大小、旋轉與微調位置</div>
   <div id="palette"></div>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
-const ITEMS = [
-  { t: 'svg', c: '<svg viewBox="0 0 64 64"><polygon points="32,4 40,22 60,24 45,38 49,58 32,48 15,58 19,38 4,24 24,22" fill="#facc15" stroke="#ca8a04" stroke-width="3"/><circle cx="28" cy="24" r="4" fill="#fef9c3"/></svg>' },
-  { t: 'svg', c: '<svg viewBox="0 0 64 64"><rect x="27" y="6" width="10" height="8" rx="2" fill="#fbbf24"/><circle cx="32" cy="36" r="22" fill="#ef4444" stroke="#b91c1c" stroke-width="2.5"/><path d="M12 32 Q32 44 52 32" fill="none" stroke="#fde047" stroke-width="4"/></svg>' },
-  { t: 'svg', c: '<svg viewBox="0 0 64 64"><rect x="27" y="6" width="10" height="8" rx="2" fill="#e2e8f0"/><circle cx="32" cy="36" r="22" fill="#0ea5e9" stroke="#0369a1" stroke-width="2.5"/><path d="M14 28 L50 44 M14 44 L50 28" stroke="#fff" stroke-width="3"/></svg>' },
-  { t: 'svg', c: '<svg viewBox="0 0 64 64"><path d="M32 30 L10 14 Q4 30 10 46 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="2.5"/><path d="M32 30 L54 14 Q60 30 54 46 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="2.5"/><circle cx="32" cy="30" r="7" fill="#fda4af" stroke="#9f1239" stroke-width="2.5"/></svg>' },
-  { t: 'svg', c: '<svg viewBox="0 0 64 64"><path d="M22 24 A12 12 0 0 1 46 24 L46 54 A5 5 0 0 1 36 54 L36 24 A2 2 0 0 0 32 24 L32 28 A5 5 0 0 1 22 28 Z" fill="#fff" stroke="#dc2626" stroke-width="3"/><path d="M24 18 L34 24 M34 12 L45 19 M36 28 L46 34 M36 40 L46 46" stroke="#ef4444" stroke-width="4"/></svg>' },
-  { t: 'txt', c: '🍪' }, { t: 'txt', c: '🎅' }, { t: 'txt', c: '🦌' }, { t: 'txt', c: '⛄' },
-  { t: 'txt', c: '🧦' }, { t: 'txt', c: '🎁' }, { t: 'txt', c: '🔔' }, { t: 'txt', c: '👼' },
-  { t: 'txt', c: '🧸' }, { t: 'txt', c: '💖' }
+// --- 1. 飾品庫 (SVG + Emoji 混合，含樹頂星專屬標記) ---
+const ORNAMENTS = [
+  { id: 'top-star', top: true, t: 'svg', c: '<svg viewBox="0 0 64 64"><polygon points="32,3 41,22 61,24 46,38 50,59 32,48 14,59 18,38 3,24 23,22" fill="#facc15" stroke="#b45309" stroke-width="3"/><circle cx="28" cy="24" r="4" fill="#fef9c3"/></svg>' },
+  { id: 'top-angel', top: true, t: 'txt', c: '👼' },
+  { id: 'top-crystal', top: true, t: 'txt', c: '❄️' },
+  { id: 'ball-red', t: 'svg', c: '<svg viewBox="0 0 64 64"><rect x="27" y="5" width="10" height="8" rx="2" fill="#fbbf24"/><circle cx="32" cy="36" r="22" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/><path d="M12 32 Q32 45 52 32" fill="none" stroke="#fde047" stroke-width="4"/></svg>' },
+  { id: 'ball-blue', t: 'svg', c: '<svg viewBox="0 0 64 64"><rect x="27" y="5" width="10" height="8" rx="2" fill="#e2e8f0"/><circle cx="32" cy="36" r="22" fill="#0ea5e9" stroke="#075985" stroke-width="2.5"/><path d="M14 28 L50 44 M14 44 L50 28" stroke="#fff" stroke-width="3"/></svg>' },
+  { id: 'ball-gold', t: 'svg', c: '<svg viewBox="0 0 64 64"><rect x="27" y="5" width="10" height="8" rx="2" fill="#b45309"/><circle cx="32" cy="36" r="22" fill="#f59e0b" stroke="#92400e" stroke-width="2.5"/><circle cx="25" cy="27" r="5" fill="#fef3c7"/></svg>' },
+  { id: 'bow', t: 'svg', c: '<svg viewBox="0 0 64 64"><path d="M32 30 L10 14 Q4 30 10 46 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="2.5"/><path d="M32 30 L54 14 Q60 30 54 46 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="2.5"/><circle cx="32" cy="30" r="7" fill="#fda4af" stroke="#9f1239" stroke-width="2.5"/></svg>' },
+  { id: 'cane', t: 'svg', c: '<svg viewBox="0 0 64 64"><path d="M22 24 A12 12 0 0 1 46 24 L46 54 A5 5 0 0 1 36 54 L36 24 A2 2 0 0 0 32 24 L32 28 A5 5 0 0 1 22 28 Z" fill="#fff" stroke="#dc2626" stroke-width="3"/><path d="M24 18 L34 24 M34 12 L45 19 M36 28 L46 34 M36 40 L46 46" stroke="#ef4444" stroke-width="4"/></svg>' },
+  { id: 'wreath', t: 'svg', c: '<svg viewBox="0 0 64 64"><circle cx="32" cy="34" r="20" fill="none" stroke="#16a34a" stroke-width="10"/><circle cx="32" cy="14" r="5" fill="#ef4444"/><circle cx="16" cy="26" r="3" fill="#facc15"/><circle cx="48" cy="26" r="3" fill="#facc15"/><circle cx="20" cy="48" r="3" fill="#ef4444"/><circle cx="44" cy="48" r="3" fill="#ef4444"/></svg>' },
+  { id: 'ginger', t: 'txt', c: '🍪' },
+  { id: 'santa', t: 'txt', c: '🎅' },
+  { id: 'deer', t: 'txt', c: '🦌' },
+  { id: 'snowman', t: 'txt', c: '⛄' },
+  { id: 'sock', t: 'txt', c: '🧦' },
+  { id: 'gift', t: 'txt', c: '🎁' },
+  { id: 'bell', t: 'txt', c: '🔔' },
+  { id: 'teddy', t: 'txt', c: '🧸' },
+  { id: 'train', t: 'txt', c: '🚂' },
+  { id: 'house', t: 'txt', c: '🏠' },
+  { id: 'heart', t: 'txt', c: '💖' },
+  { id: 'lollipop', t: 'txt', c: '🍭' },
+  { id: 'music', t: 'txt', c: '🎶' }
 ];
 
-let curIdx = 0, selEl = null, soundOn = true, snowOn = true, nightOn = false, musicOn = false, mTimer = null;
-const stage = document.getElementById('stage');
-const toolbar = document.getElementById('toolbar');
-const palette = document.getElementById('palette');
+let activeIdx = 0;
+let sfxOn = true;
+let bulbsOn = true;
+let currentScene = 'snow';
+const texCache = {};
 
-ITEMS.forEach((it, i) => {
-  const d = document.createElement('div');
-  d.className = 'p-item' + (i === 0 ? ' active' : '');
-  d.innerHTML = it.t === 'svg' ? it.c : `<span>${it.c}</span>`;
-  d.onclick = (e) => {
-    e.stopPropagation();
-    document.querySelectorAll('.p-item').forEach(el => el.classList.remove('active'));
-    d.classList.add('active');
-    curIdx = i;
-    beep(660);
+// 初始化底部飾品列
+const paletteEl = document.getElementById('palette');
+ORNAMENTS.forEach((item, i) => {
+  const div = document.createElement('div');
+  div.className = 'p-item' + (i === 0 ? ' active' : '');
+  div.innerHTML = (item.t === 'svg' ? item.c : `<span class="em">${item.c}</span>`) + (item.top ? '<small>樹頂</small>' : '');
+  div.onclick = () => {
+    document.querySelectorAll('.p-item').forEach(e => e.classList.remove('active'));
+    div.classList.add('active');
+    activeIdx = i;
+    playTone(680, 0.15);
+    if (item.top) {
+      placeTopper(item);
+    }
   };
-  palette.appendChild(d);
+  paletteEl.appendChild(div);
 });
 
-function stageClick(e) {
-  if (selEl) { deselect(); return; }
-  const r = stage.getBoundingClientRect();
-  addItem(e.clientX - r.left, e.clientY - r.top, ITEMS[curIdx]);
-}
-
-function addItem(x, y, it) {
-  const el = document.createElement('div');
-  el.className = 'ornament';
-  el.style.left = x + 'px';
-  el.style.top = y + 'px';
-  el.dataset.s = '1';
-  el.innerHTML = it.t === 'svg' ? it.c : `<span>${it.c}</span>`;
-
-  let drag = false, sx, sy, ox, oy;
-  el.addEventListener('pointerdown', (e) => {
-    e.stopPropagation();
-    select(el);
-    drag = true; sx = e.clientX; sy = e.clientY;
-    ox = parseFloat(el.style.left); oy = parseFloat(el.style.top);
-    el.setPointerCapture(e.pointerId);
-  });
-  el.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    el.style.left = (ox + e.clientX - sx) + 'px';
-    el.style.top = (oy + e.clientY - sy) + 'px';
-  });
-  el.addEventListener('pointerup', (e) => {
-    if (drag) { drag = false; el.releasePointerCapture(e.pointerId); }
-  });
-
-  stage.appendChild(el);
-  select(el);
-  beep(523 + Math.random() * 320);
-}
-
-function select(el) {
-  deselect();
-  selEl = el;
-  el.classList.add('selected');
-  toolbar.classList.add('show');
-}
-function deselect() {
-  if (selEl) selEl.classList.remove('selected');
-  selEl = null;
-  toolbar.classList.remove('show');
-}
-function scaleItem(f) {
-  if (!selEl) return;
-  let s = Math.max(0.5, Math.min(2.4, parseFloat(selEl.dataset.s) * f));
-  selEl.dataset.s = s;
-  selEl.style.transform = `scale(${s})`;
-  beep(780);
-}
-function delItem() {
-  if (!selEl) return;
-  selEl.remove(); deselect(); beep(320);
-}
-function clearAll() {
-  document.querySelectorAll('.ornament').forEach(e => e.remove());
-  deselect(); beep(280);
-}
-
-function toggleLight() {
-  nightOn = !nightOn;
-  document.body.classList.toggle('night', nightOn);
-  const b = document.getElementById('b-light');
-  b.classList.toggle('active', nightOn);
-  b.textContent = nightOn ? '💡 燈泡亮起中' : '💡 點亮燈泡';
-  beep(nightOn ? 880 : 440);
-}
-
-const cvs = document.getElementById('snow'), ctx = cvs.getContext('2d');
-let flakes = [];
-function resize() { cvs.width = stage.clientWidth; cvs.height = stage.clientHeight; }
-window.addEventListener('resize', resize); resize();
-for (let i = 0; i < 60; i++) flakes.push({ x: Math.random() * cvs.width, y: Math.random() * cvs.height, r: Math.random() * 3 + 1.5, d: Math.random() + 0.5 });
-
-function loopSnow() {
-  ctx.clearRect(0, 0, cvs.width, cvs.height);
-  if (snowOn) {
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.beginPath();
-    for (const f of flakes) {
-      ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      f.y += f.d; f.x += Math.sin(f.y * 0.02) * 0.5;
-      if (f.y > cvs.height) { f.y = -5; f.x = Math.random() * cvs.width; }
-    }
-    ctx.fill();
-  }
-  requestAnimationFrame(loopSnow);
-}
-loopSnow();
-
-function toggleSnow() {
-  snowOn = !snowOn;
-  const b = document.getElementById('b-snow');
-  b.classList.toggle('active', snowOn);
-  b.textContent = snowOn ? '❄️ 下雪' : '❄️ 停雪';
-}
-
-let actx = null;
-function beep(freq) {
-  if (!soundOn) return;
-  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-  if (actx.state === 'suspended') actx.resume();
-  const o = actx.createOscillator(), g = actx.createGain();
-  o.frequency.value = freq;
-  g.gain.setValueAtTime(0.16, actx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.3);
-  o.connect(g); g.connect(actx.destination);
-  o.start(); o.stop(actx.currentTime + 0.3);
-}
-function toggleSound() {
-  soundOn = !soundOn;
-  const b = document.getElementById('b-sound');
-  b.classList.toggle('active', soundOn);
-  b.textContent = soundOn ? '🔔 音效開' : '🔇 靜音';
-  if (!soundOn && musicOn) toggleMusic();
-}
-
-const SONG = [[659,240],[659,240],[659,480],[659,240],[659,240],[659,480],[659,240],[784,240],[523,320],[587,160],[659,640],[698,240],[698,240],[698,320],[698,160],[698,240],[659,240],[659,240],[659,240],[587,240],[587,240],[659,240],[587,480],[784,480]];
-function toggleMusic() {
-  musicOn = !musicOn;
-  const b = document.getElementById('b-music');
-  b.classList.toggle('active', musicOn);
-  b.textContent = musicOn ? '⏸️ 暫停歌' : '🎵 聖誕歌';
-  if (musicOn) {
-    if (!soundOn) toggleSound();
-    let idx = 0;
-    const playNext = () => {
-      if (!musicOn) return;
-      const [f, d] = SONG[idx];
-      beep(f);
-      idx = (idx + 1) % SONG.length;
-      mTimer = setTimeout(playNext, d + 40);
+// 預先轉成 3D 貼圖 Texture
+function getTexture(item) {
+  if (texCache[item.id]) return texCache[item.id];
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const tex = new THREE.CanvasTexture(canvas);
+  if (item.t === 'svg') {
+    const img = new Image();
+    const blob = new Blob([item.c], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    img.onload = () => {
+      ctx.drawImage(img, 16, 16, 224, 224);
+      tex.needsUpdate = true;
+      URL.revokeObjectURL(url);
     };
-    playNext();
-  } else clearTimeout(mTimer);
+    img.src = url;
+  } else {
+    ctx.font = '185px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(item.c, 128, 138);
+    tex.needsUpdate = true;
+  }
+  texCache[item.id] = tex;
+  return tex;
+}
+ORNAMENTS.forEach(getTexture);
+
+// --- 2. Three.js 3D 場景建置 ---
+const viewport = document.getElementById('viewport');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x93c5fd);
+scene.fog = new THREE.FogExp2(0x93c5fd, 0.022);
+
+const camera = new THREE.PerspectiveCamera(45, viewport.clientWidth / viewport.clientHeight, 0.1, 100);
+const DEFAULT_CAM_POS = new THREE.Vector3(0, 3.3, 9.6);
+const DEFAULT_TARGET = new THREE.Vector3(0, 2.7, 0);
+camera.position.copy(DEFAULT_CAM_POS);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.domElement.id = 'gl';
+viewport.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.copy(DEFAULT_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.6;
+controls.minDistance = 4.2;
+controls.maxDistance = 16;
+controls.maxPolarAngle = Math.PI * 0.56;
+
+// 燈光系統
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+scene.add(ambientLight);
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+dirLight.position.set(5, 10, 7);
+scene.add(dirLight);
+const warmLight = new THREE.PointLight(0xff9d3b, 0, 18);
+warmLight.position.set(0, 2.5, 4.5);
+scene.add(warmLight);
+
+// 聖誕樹群組 (方便整體管理與射線偵測)
+const treeGroup = new THREE.Group();
+scene.add(treeGroup);
+
+// 雪地底座
+const snowBase = new THREE.Mesh(
+  new THREE.CylinderGeometry(3.2, 3.6, 0.35, 32),
+  new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 })
+);
+snowBase.position.y = -0.15;
+treeGroup.add(snowBase);
+
+// 樹幹
+const trunk = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.42, 0.55, 1.3, 18),
+  new THREE.MeshStandardMaterial({ color: 0x6b3e1e, roughness: 0.9 })
+);
+trunk.position.y = 0.55;
+treeGroup.add(trunk);
+
+// 四層立體圓錐樹葉 (加入可點擊偵測陣列)
+const foliageMeshes = [];
+const tiers = [
+  { r: 2.35, h: 2.2, y: 1.95, c: 0x15803d },
+  { r: 1.90, h: 2.0, y: 3.05, c: 0x16a34a },
+  { r: 1.42, h: 1.75, y: 4.05, c: 0x22c55e },
+  { r: 0.92, h: 1.45, y: 4.95, c: 0x4ade80 }
+];
+tiers.forEach(t => {
+  const geo = new THREE.ConeGeometry(t.r, t.h, 28, 1);
+  const mat = new THREE.MeshStandardMaterial({ color: t.c, roughness: 0.65, flatShading: true });
+  const cone = new THREE.Mesh(geo, mat);
+  cone.position.y = t.y;
+  treeGroup.add(cone);
+  foliageMeshes.push(cone);
+});
+
+// 螺旋彩色燈串 (Bulbs)
+const bulbMeshes = [];
+const bulbColors = [0xfde047, 0xf43f5e, 0x38bdf8, 0xa855f7, 0x4ade80];
+const bulbGeo = new THREE.SphereGeometry(0.085, 10, 10);
+for (let i = 0; i < 42; i++) {
+  const ratio = i / 41;
+  const y = 1.05 + ratio * 4.35;
+  const maxR = getTreeRadiusAtY(y) + 0.05;
+  const angle = ratio * Math.PI * 7.5;
+  const col = bulbColors[i % bulbColors.length];
+  const mat = new THREE.MeshBasicMaterial({ color: col });
+  const bulb = new THREE.Mesh(bulbGeo, mat);
+  bulb.position.set(Math.cos(angle) * maxR, y, Math.sin(angle) * maxR);
+  bulb.userData = { baseColor: new THREE.Color(col), phase: i * 0.6 };
+  treeGroup.add(bulb);
+  bulbMeshes.push(bulb);
 }
 
-async function saveImg() {
-  deselect();
-  const w = stage.clientWidth, h = stage.clientHeight, sc = 2;
-  const out = document.createElement('canvas');
-  out.width = w * sc; out.height = h * sc;
-  const c = out.getContext('2d');
-  c.scale(sc, sc);
+function getTreeRadiusAtY(y) {
+  // 根據樹葉高度計算對應半徑，讓微調與隨機生成能緊貼樹身
+  let r = 0.2;
+  tiers.forEach(t => {
+    const bottom = t.y - t.h / 2;
+    const top = t.y + t.h / 2;
+    if (y >= bottom && y <= top) {
+      const localR = t.r * (1 - (y - bottom) / t.h);
+      if (localR > r) r = localR;
+    }
+  });
+  return r;
+}
 
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, nightOn ? '#090d16' : '#93c5fd');
-  g.addColorStop(1, nightOn ? '#1e293b' : '#e0f2fe');
-  c.fillStyle = g; c.fillRect(0, 0, w, h);
+// --- 3. 3D 粒子特效 (飄雪 / 星空 / 金粉) ---
+const PARTICLE_COUNT = 220;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(PARTICLE_COUNT * 3);
+const pVel = [];
+for (let i = 0; i < PARTICLE_COUNT; i++) {
+  pPos[i * 3] = (Math.random() - 0.5) * 18;
+  pPos[i * 3 + 1] = Math.random() * 12;
+  pPos[i * 3 + 2] = (Math.random() - 0.5) * 18;
+  pVel.push({ y: 0.015 + Math.random() * 0.025, x: (Math.random() - 0.5) * 0.01 });
+}
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const pMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.16, transparent: true, opacity: 0.88 });
+const particles = new THREE.Points(pGeo, pMat);
+scene.add(particles);
 
-  const svg = document.getElementById('tree-svg').cloneNode(true);
-  if (nightOn) svg.querySelectorAll('.bulb').forEach(el => el.style.opacity = '1');
-  const tr = document.getElementById('tree-svg').getBoundingClientRect();
-  const sr = stage.getBoundingClientRect();
-  await drawSvg(c, svg, tr.left - sr.left, tr.top - sr.top, tr.width, tr.height);
+// --- 4. 飾品放置、選取、微調與復原系統 ---
+const placedList = [];
+let selectedMesh = null;
+let topperMesh = null;
+let historyStack = [];
 
-  for (const el of document.querySelectorAll('.ornament')) {
-    const cx = parseFloat(el.style.left), cy = parseFloat(el.style.top), s = parseFloat(el.dataset.s || '1'), sz = 46 * s;
-    const inner = el.querySelector('svg');
-    if (inner) await drawSvg(c, inner, cx - sz / 2, cy - sz / 2, sz, sz);
-    else {
-      c.font = `${36 * s}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
-      c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(el.textContent.trim(), cx, cy + 2);
+// 選取光環提示
+const ringMesh = new THREE.Mesh(
+  new THREE.RingGeometry(0.42, 0.50, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide })
+);
+ringMesh.visible = false;
+scene.add(ringMesh);
+
+function saveHistory() {
+  const snapshot = placedList.map(m => ({
+    itemId: m.userData.item.id,
+    pos: m.position.toArray(),
+    quat: m.quaternion.toArray(),
+    scale: m.scale.x,
+    rotZ: m.userData.rotZ || 0,
+    isTopper: !!m.userData.isTopper
+  }));
+  historyStack.push(JSON.stringify(snapshot));
+  if (historyStack.length > 25) historyStack.shift();
+  document.getElementById('btn-undo').disabled = historyStack.length === 0;
+}
+
+function undo() {
+  if (historyStack.length === 0) return;
+  const prev = JSON.parse(historyStack.pop());
+  document.getElementById('btn-undo').disabled = historyStack.length === 0;
+  removeAllMeshes();
+  prev.forEach(data => {
+    const item = ORNAMENTS.find(o => o.id === data.itemId);
+    if (!item) return;
+    const mesh = buildOrnamentMesh(item);
+    mesh.position.fromArray(data.pos);
+    mesh.quaternion.fromArray(data.quat);
+    mesh.scale.setScalar(data.scale);
+    mesh.userData.rotZ = data.rotZ;
+    mesh.userData.isTopper = data.isTopper;
+    if (data.isTopper) topperMesh = mesh;
+    treeGroup.add(mesh);
+    placedList.push(mesh);
+  });
+  selectMesh(null);
+  playTone(440, 0.15);
+}
+
+function removeAllMeshes() {
+  placedList.forEach(m => treeGroup.remove(m));
+  placedList.length = 0;
+  topperMesh = null;
+}
+
+function buildOrnamentMesh(item) {
+  const geo = new THREE.PlaneGeometry(0.75, 0.75);
+  const mat = new THREE.MeshBasicMaterial({
+    map: getTexture(item),
+    transparent: true,
+    alphaTest: 0.08,
+    side: THREE.DoubleSide
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.userData = { item, rotZ: 0, isTopper: false };
+  return mesh;
+}
+
+function placeTopper(item) {
+  saveHistory();
+  if (topperMesh) {
+    treeGroup.remove(topperMesh);
+    const idx = placedList.indexOf(topperMesh);
+    if (idx > -1) placedList.splice(idx, 1);
+  }
+  const mesh = buildOrnamentMesh(item);
+  mesh.position.set(0, 5.82, 0);
+  mesh.scale.setScalar(1.35);
+  mesh.userData.isTopper = true;
+  treeGroup.add(mesh);
+  placedList.push(mesh);
+  topperMesh = mesh;
+  selectMesh(mesh);
+  playTone(880, 0.25);
+}
+
+function placeAtSurface(point, normal, item) {
+  saveHistory();
+  const mesh = buildOrnamentMesh(item);
+  // 沿法線稍微往外推一點，避免與樹葉穿模
+  const pos = point.clone().addScaledVector(normal, 0.14);
+  mesh.position.copy(pos);
+  orientToSurface(mesh);
+  treeGroup.add(mesh);
+  placedList.push(mesh);
+  selectMesh(mesh);
+  playTone(540 + Math.random() * 320, 0.2);
+}
+
+function orientToSurface(mesh) {
+  if (mesh.userData.isTopper) {
+    mesh.rotation.set(0, 0, mesh.userData.rotZ || 0);
+    return;
+  }
+  // 讓飾品正面朝外，並保留使用者調整的自轉角度
+  const lookTarget = new THREE.Vector3(mesh.position.x * 2, mesh.position.y + 0.25, mesh.position.z * 2);
+  mesh.lookAt(lookTarget);
+  mesh.rotateZ(mesh.userData.rotZ || 0);
+}
+
+function selectMesh(mesh) {
+  selectedMesh = mesh;
+  const bar = document.getElementById('edit-bar');
+  if (mesh) {
+    bar.classList.add('show');
+    ringMesh.visible = true;
+  } else {
+    bar.classList.remove('show');
+    ringMesh.visible = false;
+  }
+}
+
+function modSelected(type, val) {
+  if (!selectedMesh) return;
+  saveHistory();
+  if (type === 'scale') {
+    const ns = Math.max(0.45, Math.min(2.6, selectedMesh.scale.x * val));
+    selectedMesh.scale.setScalar(ns);
+  } else if (type === 'rot') {
+    selectedMesh.userData.rotZ = (selectedMesh.userData.rotZ || 0) + val;
+    orientToSurface(selectedMesh);
+  } else if (type === 'up') {
+    if (selectedMesh.userData.isTopper) {
+      selectedMesh.position.y = Math.max(5.3, Math.min(6.4, selectedMesh.position.y + val));
+    } else {
+      const ny = Math.max(0.95, Math.min(5.45, selectedMesh.position.y + val));
+      const ang = Math.atan2(selectedMesh.position.z, selectedMesh.position.x);
+      const nr = getTreeRadiusAtY(ny) + 0.14;
+      selectedMesh.position.set(Math.cos(ang) * nr, ny, Math.sin(ang) * nr);
+      orientToSurface(selectedMesh);
+    }
+  } else if (type === 'around') {
+    if (!selectedMesh.userData.isTopper) {
+      const ang = Math.atan2(selectedMesh.position.z, selectedMesh.position.x) + val;
+      const r = Math.hypot(selectedMesh.position.x, selectedMesh.position.z);
+      selectedMesh.position.x = Math.cos(ang) * r;
+      selectedMesh.position.z = Math.sin(ang) * r;
+      orientToSurface(selectedMesh);
     }
   }
+  playTone(720, 0.12);
+}
 
-  if (snowOn) {
-    c.fillStyle = 'rgba(255,255,255,0.85)'; c.beginPath();
-    for (const f of flakes) { c.moveTo(f.x, f.y); c.arc(f.x, f.y, f.r, 0, Math.PI * 2); }
-    c.fill();
+function deleteSelected() {
+  if (!selectedMesh) return;
+  saveHistory();
+  if (selectedMesh === topperMesh) topperMesh = null;
+  treeGroup.remove(selectedMesh);
+  const idx = placedList.indexOf(selectedMesh);
+  if (idx > -1) placedList.splice(idx, 1);
+  selectMesh(null);
+  playTone(310, 0.2);
+}
+
+function clearDecorations() {
+  if (placedList.length === 0) return;
+  saveHistory();
+  removeAllMeshes();
+  selectMesh(null);
+  playTone(260, 0.25);
+}
+
+function randomDecorate() {
+  saveHistory();
+  removeAllMeshes();
+  selectMesh(null);
+
+  // 隨機選一個樹頂飾品
+  const toppers = ORNAMENTS.filter(o => o.top);
+  const pickTop = toppers[Math.floor(Math.random() * toppers.length)];
+  const topMesh = buildOrnamentMesh(pickTop);
+  topMesh.position.set(0, 5.82, 0);
+  topMesh.scale.setScalar(1.35);
+  topMesh.userData.isTopper = true;
+  treeGroup.add(topMesh);
+  placedList.push(topMesh);
+  topperMesh = topMesh;
+
+  // 在 360 度樹身均勻隨機掛上 24 個飾品
+  const regularItems = ORNAMENTS.filter(o => !o.top);
+  const count = 24;
+  for (let i = 0; i < count; i++) {
+    const item = regularItems[Math.floor(Math.random() * regularItems.length)];
+    const y = 1.15 + (i / count) * 4.15 + (Math.random() - 0.5) * 0.25;
+    const angle = i * 2.39996 + (Math.random() - 0.5) * 0.3; // 黃金角分布不重疊
+    const r = getTreeRadiusAtY(y) + 0.14;
+    const mesh = buildOrnamentMesh(item);
+    mesh.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+    mesh.scale.setScalar(0.85 + Math.random() * 0.35);
+    orientToSurface(mesh);
+    treeGroup.add(mesh);
+    placedList.push(mesh);
+  }
+  playTone(880, 0.3);
+}
+
+// --- 5. 滑鼠/手指點擊判斷 (徹底解決放開滑鼠就取消選取的問題) ---
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downPos = { x: 0, y: 0 };
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  downPos = { x: e.clientX, y: e.clientY };
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  // 若移動超過 6px 視為旋轉視角，不觸發點擊放置或關閉選單
+  const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+  if (dist > 6) return;
+
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+
+  // 1. 優先檢查是否點到「已掛上去的飾品」
+  const hitOrnaments = raycaster.intersectObjects(placedList, false);
+  if (hitOrnaments.length > 0) {
+    selectMesh(hitOrnaments[0].object);
+    playTone(620, 0.12);
+    return;
   }
 
-  const txt = document.getElementById('greeting').value.trim();
-  if (txt) {
-    c.font = 'bold 20px "Microsoft JhengHei",sans-serif';
-    c.textAlign = 'center'; c.fillStyle = nightOn ? '#fde047' : '#be123c';
-    c.fillText(txt, w / 2, 30);
+  // 2. 若目前有選取中的飾品，點樹身或空白處先完成編輯（不會誤放新飾品）
+  if (selectedMesh) {
+    selectMesh(null);
+    return;
+  }
+
+  // 3. 檢查是否點到聖誕樹樹葉，掛上新飾品
+  const hitTree = raycaster.intersectObjects(foliageMeshes, false);
+  if (hitTree.length > 0) {
+    const item = ORNAMENTS[activeIdx];
+    if (item.top) {
+      placeTopper(item);
+    } else {
+      const hit = hitTree[0];
+      const worldNormal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+      placeAtSurface(hit.point, worldNormal, item);
+    }
+  }
+});
+
+// --- 6. 視角、場景特效與燈串控制 ---
+function toggleAutoRot() {
+  controls.autoRotate = !controls.autoRotate;
+  const btn = document.getElementById('btn-rot');
+  btn.classList.toggle('active', controls.autoRotate);
+  btn.textContent = controls.autoRotate ? '🔄 自動轉' : '⏸️ 停止轉';
+}
+
+function resetCamera() {
+  camera.position.copy(DEFAULT_CAM_POS);
+  controls.target.copy(DEFAULT_TARGET);
+  controls.update();
+  playTone(580, 0.15);
+}
+
+function toggleBulbs() {
+  bulbsOn = !bulbsOn;
+  bulbMeshes.forEach(b => b.visible = bulbsOn);
+  const btn = document.getElementById('btn-bulb');
+  btn.classList.toggle('active', bulbsOn);
+  playTone(bulbsOn ? 820 : 420, 0.15);
+}
+
+function changeScene(val) {
+  currentScene = val;
+  warmLight.intensity = 0;
+  ambientLight.intensity = 0.78;
+  if (val === 'snow') {
+    scene.background = new THREE.Color(0x93c5fd);
+    scene.fog.color.setHex(0x93c5fd);
+    pMat.color.setHex(0xffffff);
+    pMat.size = 0.16;
+  } else if (val === 'aurora') {
+    scene.background = new THREE.Color(0x061426);
+    scene.fog.color.setHex(0x061426);
+    pMat.color.setHex(0x6ee7b7);
+    pMat.size = 0.18;
+    ambientLight.intensity = 0.55;
+  } else if (val === 'gold') {
+    scene.background = new THREE.Color(0x18122b);
+    scene.fog.color.setHex(0x18122b);
+    pMat.color.setHex(0xfde047);
+    pMat.size = 0.17;
+    ambientLight.intensity = 0.6;
+  } else if (val === 'warm') {
+    scene.background = new THREE.Color(0x2b120a);
+    scene.fog.color.setHex(0x2b120a);
+    pMat.color.setHex(0xfdba74);
+    pMat.size = 0.14;
+    ambientLight.intensity = 0.5;
+    warmLight.intensity = 1.6;
+  }
+}
+
+// --- 7. Web Audio API 多首聖誕音樂盒與音效 ---
+let audioCtx = null;
+let musicTimer = null;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playTone(freq, dur = 0.25, force = false) {
+  if (!sfxOn && !force) return;
+  const ctx = getAudio();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, ctx.currentTime);
+  gain.gain.setValueAtTime(0.15, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(); osc.stop(ctx.currentTime + dur);
+}
+
+function toggleSfx() {
+  sfxOn = !sfxOn;
+  const btn = document.getElementById('btn-sfx');
+  btn.classList.toggle('active', sfxOn);
+  btn.textContent = sfxOn ? '🔔 音效' : '🔇 靜音';
+}
+
+const SONGS = {
+  jingle: [[659,230],[659,230],[659,460],[659,230],[659,230],[659,460],[659,230],[784,230],[523,320],[587,160],[659,620],[698,230],[698,230],[698,320],[698,160],[698,230],[659,230],[659,230],[659,230],[587,230],[587,230],[659,230],[587,460],[784,460]],
+  wish: [[392,260],[523,260],[523,140],[587,140],[523,140],[494,140],[440,260],[440,260],[440,260],[587,260],[587,140],[659,140],[587,140],[523,140],[494,260],[392,260],[392,260],[659,260],[659,140],[698,140],[659,140],[587,140],[523,260],[440,260],[392,140],[392,140],[440,260],[587,260],[494,260],[523,520]],
+  silent: [[392,380],[440,140],[392,260],[330,650],[392,380],[440,140],[392,260],[330,650],[587,500],[587,260],[494,650],[523,500],[523,260],[392,650]]
+};
+
+function changeMusic(key) {
+  clearTimeout(musicTimer);
+  if (key === 'off') return;
+  const notes = SONGS[key];
+  let idx = 0;
+  const step = () => {
+    if (document.getElementById('sel-music').value !== key) return;
+    const [f, d] = notes[idx];
+    playTone(f, d / 1000 + 0.08, true);
+    idx = (idx + 1) % notes.length;
+    musicTimer = setTimeout(step, d + 45);
+  };
+  step();
+}
+
+// --- 8. 拍立得賀卡模式高清圖片下載 ---
+function exportCard() {
+  selectMesh(null);
+  renderer.render(scene, camera);
+
+  const glCanvas = renderer.domElement;
+  const pad = 28;
+  const bottomPad = 105;
+  const out = document.createElement('canvas');
+  out.width = glCanvas.width + pad * 2;
+  out.height = glCanvas.height + pad + bottomPad;
+  const ctx = out.getContext('2d');
+
+  // 拍立得白底卡片框與金邊
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(12, 12, out.width - 24, out.height - 24);
+
+  // 貼上 3D 聖誕樹畫面
+  ctx.drawImage(glCanvas, pad, pad);
+
+  // 寫上祝福語與署名
+  const msg = document.getElementById('msg-input').value.trim();
+  const sign = document.getElementById('sign-input').value.trim();
+  const scaleRatio = Math.max(1, out.width / 800);
+
+  ctx.textAlign = 'center';
+  if (msg) {
+    ctx.font = `bold ${Math.round(30 * scaleRatio)}px "Microsoft JhengHei",sans-serif`;
+    ctx.fillStyle = '#be123c';
+    ctx.fillText(msg, out.width / 2, glCanvas.height + pad + Math.round(46 * scaleRatio));
+  }
+  if (sign) {
+    ctx.font = `bold ${Math.round(20 * scaleRatio)}px "Microsoft JhengHei",sans-serif`;
+    ctx.fillStyle = '#475569';
+    ctx.fillText(`— ${sign} —`, out.width / 2, glCanvas.height + pad + Math.round(82 * scaleRatio));
   }
 
   const a = document.createElement('a');
-  a.download = '我的聖誕樹.png'; a.href = out.toDataURL('image/png'); a.click();
-  beep(987);
+  a.download = '3D聖誕祝福賀卡.png';
+  a.href = out.toDataURL('image/png');
+  a.click();
+  playTone(987, 0.3);
 }
 
-function drawSvg(c, svgEl, x, y, w, h) {
-  return new Promise(res => {
-    const str = new XMLSerializer().serializeToString(svgEl);
-    const u = URL.createObjectURL(new Blob([str], { type: 'image/svg+xml;charset=utf-8' }));
-    const img = new Image();
-    img.onload = () => { c.drawImage(img, x, y, w, h); URL.revokeObjectURL(u); res(); };
-    img.src = u;
-  });
+// --- 9. 動畫主迴圈 ---
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  controls.update();
+
+  // 粒子飄落與閃爍動畫
+  const posAttr = pGeo.attributes.position;
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    let y = posAttr.getY(i);
+    let x = posAttr.getX(i);
+    if (currentScene === 'warm') {
+      y += pVel[i].y * 0.7; // 火星往上飄
+      if (y > 11) y = 0;
+    } else {
+      y -= pVel[i].y; // 雪花與星塵往下飄
+      if (y < 0) y = 11;
+    }
+    x += Math.sin(t + i) * 0.004;
+    posAttr.setY(i, y);
+    posAttr.setX(i, x);
+  }
+  posAttr.needsUpdate = true;
+
+  // 樹頂飾品永遠面向鏡頭，方便 360 度觀賞
+  if (topperMesh) {
+    topperMesh.lookAt(camera.position);
+    topperMesh.rotateZ(topperMesh.userData.rotZ || 0);
+  }
+
+  // 彩燈閃爍與極光變色
+  if (bulbsOn) {
+    bulbMeshes.forEach(b => {
+      const pulse = 0.65 + 0.35 * Math.sin(t * 4 + b.userData.phase);
+      b.material.color.copy(b.userData.baseColor).multiplyScalar(pulse);
+    });
+  }
+  if (currentScene === 'aurora') {
+    const hue = 0.52 + 0.06 * Math.sin(t * 0.4);
+    scene.background.setHSL(hue, 0.75, 0.11);
+    scene.fog.color.copy(scene.background);
+  }
+
+  // 更新選取光環位置
+  if (selectedMesh && ringMesh.visible) {
+    ringMesh.position.copy(selectedMesh.position);
+    ringMesh.quaternion.copy(selectedMesh.quaternion);
+    ringMesh.scale.setScalar(selectedMesh.scale.x);
+  }
+
+  renderer.render(scene, camera);
 }
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = viewport.clientWidth / viewport.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+});
 </script>
 </body>
 </html>
